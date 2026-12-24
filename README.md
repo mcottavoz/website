@@ -13,6 +13,9 @@ Sur Render, **New > Web Service**, puis choisir ce dépôt.
 | Formule | Free |
 | Variable `DATABASE_URL` | l'URL `postgresql://...` donnée par Neon |
 
+Si le service est en mode Docker, Render utilise le `Dockerfile` à la racine
+(chemin `./Dockerfile`) et il n'y a ni Build ni Start à remplir.
+
 Les tables sont créées à la première visite. Chaque push sur `main` redéploie le site.
 
 ## Lancer en local
