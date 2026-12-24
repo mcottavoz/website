@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le mur</title>
+<meta name="description" content="Un mur de pixels partagé : dessine, tout le monde le voit.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%23e4432d' d='M0 0h1v1H0z'/><path fill='%232456c9' d='M1 1h1v1H1z'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Le mur</h1>
+    <p>Choisis une couleur et dessine. Tout le monde voit le même mur, et ton dessin y reste.</p>
+  </header>
+  <canvas id="mur" width="{{ largeur }}" height="{{ hauteur }}" data-l="{{ largeur }}" data-h="{{ hauteur }}"
+    tabindex="0" role="application" aria-label="Mur de pixels. Flèches pour se déplacer, Espace pour poser un pixel."></canvas>
+  <div id="palette" role="radiogroup" aria-label="Couleur"></div>
+  <p id="etat" role="status">Connexion à la base…</p>
+</main>
+<script src="{{ url_for('static', filename='mur.js') }}"></script>
+</body>
+</html>
