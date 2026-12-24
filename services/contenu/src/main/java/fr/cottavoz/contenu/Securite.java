@@ -3,6 +3,7 @@ package fr.cottavoz.contenu;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
+import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -31,11 +32,13 @@ class Securite {
                 .addFilterBefore(new FiltreOrigine(reglages.url()), AuthorizationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(r -> r
-                        .requestMatchers("/sante", "/error").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/contenu/projets", "/api/contenu/mur").permitAll()
+                        .requestMatchers("/", "/sante", "/error").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/contenu/projets", "/api/contenu/mur",
+                                "/api/contenu/classement").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contenu/messages").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contenu/mur").authenticated()
-                        .requestMatchers("/api/contenu/parties", "/api/contenu/moi").authenticated()
+                        .requestMatchers("/api/contenu/parties", "/api/contenu/moi", "/api/contenu/matchs",
+                                "/api/contenu/matchs/**").authenticated()
                         // Tout le reste, y compris une route oubliée, est réservé à l'admin.
                         .anyRequest().hasRole("ADMIN"))
                 .oauth2ResourceServer(o -> o
@@ -47,8 +50,8 @@ class Securite {
 
     private static String lireToken(HttpServletRequest requete) {
         // Les pages publiques restent lisibles même avec un token périmé.
-        if (requete.getMethod().equals("GET") && (requete.getRequestURI().equals("/api/contenu/projets")
-                || requete.getRequestURI().equals("/api/contenu/mur"))) return null;
+        if (requete.getMethod().equals("GET") && Set.of("/api/contenu/projets", "/api/contenu/mur",
+                "/api/contenu/classement").contains(requete.getRequestURI())) return null;
         if (requete.getRequestURI().equals("/api/contenu/messages") && requete.getMethod().equals("POST")) return null;
         if (requete.getCookies() == null) return null;
         for (Cookie c : requete.getCookies()) {

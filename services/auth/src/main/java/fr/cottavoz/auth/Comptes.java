@@ -1,12 +1,14 @@
 package fr.cottavoz.auth;
 
 import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
 import java.time.Duration;
 import java.time.OffsetDateTime;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -17,7 +19,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class Comptes {
     private static final Pattern EMAIL = Pattern.compile("[^\\s@<>\",;:]{1,64}@[^\\s@<>\",;:]+\\.[^\\s@<>\",;:.]{2,}");
-    private static final Pattern NOM = Pattern.compile("[\\p{L}\\p{N}][\\p{L}\\p{N} '’._-]{0,28}[\\p{L}\\p{N}.]");
+    private static final Pattern PSEUDO = Pattern.compile("[a-z0-9-]{3,12}");
+    private static final Pattern ACCENTS = Pattern.compile("[\\u0300-\\u036f]");
 
     private final JdbcClient base;
     private final PasswordEncoder encodeur;
@@ -41,11 +44,9 @@ class Comptes {
     void inscrire(String nom, String email, String motDePasse, String ip) {
         exigerCourrier();
         String adresse = adresse(email);
-        String propre = nom == null ? "" : nom.strip();
-        if (!NOM.matcher(propre).matches()) {
-            throw new Erreur(HttpStatus.BAD_REQUEST, "Le nom doit faire 2 à 30 caractères, sans symboles.");
-        }
+        String pseudo = pseudo(nom);
         controlerMotDePasse(motDePasse, adresse);
+        if (pseudoPris(pseudo)) throw pseudoDejaPris();
         compterCourrier(adresse, ip);
         // Haché dans tous les cas : la réponse prend le même temps, que le compte existe ou non.
         String hache = encodeur.encode(motDePasse);
@@ -54,18 +55,18 @@ class Comptes {
                     Bonjour,
 
                     Quelqu'un, sans doute toi, a voulu créer un compte avec cette adresse, mais elle en a déjà un.
-                    Pour te connecter ou changer de mot de passe : %s/compte.html
+                    Pour te connecter ou changer de mot de passe : %s/compte
 
                     Si ce n'était pas toi, tu peux ignorer ce message.
                     """.formatted(reglages.url()));
             return;
         }
-        String jeton = ajouterJeton("inscription", adresse, propre, hache, Duration.ofHours(24));
+        String jeton = ajouterJeton("inscription", adresse, pseudo, hache, Duration.ofHours(24));
         courrier.envoyer(adresse, "Confirme ton adresse e-mail", """
                 Bonjour,
 
                 Pour créer ton compte, confirme ton adresse avec ce lien, valable 24 heures :
-                %s/compte.html#confirmer=%s
+                %s/compte#confirmer=%s
 
                 Si tu n'as rien demandé, ignore ce message : aucun compte ne sera créé.
                 """.formatted(reglages.url(), jeton));
@@ -81,9 +82,12 @@ class Comptes {
                 .query((r, n) -> new Demande(r.getString(1), r.getString(2), r.getString(3)))
                 .optional().orElseThrow(Comptes::lienPerime);
         int crees = base.sql("""
-                        INSERT INTO auth.comptes (id, email, nom, mot_de_passe) VALUES (?, ?, ?, ?)
+                        INSERT INTO auth.comptes (id, email, nom, pseudo_cle, mot_de_passe) VALUES (?, ?, ?, ?, ?)
                         ON CONFLICT (email) DO NOTHING""")
-                .param(UUID.randomUUID()).param(d.email()).param(d.nom()).param(d.motDePasse()).update();
+                .param(UUID.randomUUID()).param(d.email()).param(d.nom())
+                // Pseudo pris entre-temps : le compte est créé quand même, et en choisira un autre.
+                .param(4, pseudoPris(d.nom()) ? null : cle(d.nom()), java.sql.Types.VARCHAR)
+                .param(5, d.motDePasse()).update();
         base.sql("DELETE FROM auth.jetons WHERE email = ? AND usage = 'inscription'").param(d.email()).update();
         if (crees == 0) throw lienPerime();
     }
@@ -115,7 +119,7 @@ class Comptes {
                 Bonjour,
 
                 Pour choisir un nouveau mot de passe, ouvre ce lien, valable 30 minutes :
-                %s/compte.html#reinitialiser=%s
+                %s/compte#reinitialiser=%s
 
                 Si tu n'as rien demandé, ignore ce message : ton mot de passe ne change pas.
                 """.formatted(reglages.url(), jeton));
@@ -141,6 +145,18 @@ class Comptes {
         remplacerMotDePasse(compte, nouveau);
     }
 
+    Compte changerPseudo(UUID id, String nom) {
+        limiteur.compter("pseudo:" + id, 10, Duration.ofHours(1));
+        String pseudo = pseudo(nom);
+        try {
+            base.sql("UPDATE auth.comptes SET nom = ?, pseudo_cle = ? WHERE id = ?")
+                    .param(pseudo).param(cle(pseudo)).param(id).update();
+        } catch (DuplicateKeyException e) {
+            throw pseudoDejaPris();
+        }
+        return parId(id).orElseThrow(() -> new Erreur(HttpStatus.UNAUTHORIZED, "Compte introuvable."));
+    }
+
     void supprimer(UUID id, String motDePasse) {
         verifier(id, motDePasse);
         base.sql("DELETE FROM auth.comptes WHERE id = ?").param(id).update();
@@ -155,9 +171,10 @@ class Comptes {
     }
 
     private Optional<Compte> chercher(String colonne, Object valeur) {
-        return base.sql("SELECT id, email, nom, mot_de_passe FROM auth.comptes WHERE " + colonne + " = ?")
+        return base.sql("SELECT id, email, nom, pseudo_cle, mot_de_passe FROM auth.comptes WHERE " + colonne + " = ?")
                 .param(valeur)
-                .query((r, n) -> new Compte(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getString(4)))
+                .query((r, n) -> new Compte(r.getObject(1, UUID.class), r.getString(2), r.getString(3), r.getString(4),
+                        r.getString(5)))
                 .optional();
     }
 
@@ -213,6 +230,28 @@ class Comptes {
             throw new Erreur(HttpStatus.BAD_REQUEST, "Cette adresse e-mail n'est pas valide.");
         }
         return propre;
+    }
+
+    private boolean pseudoPris(String pseudo) {
+        return base.sql("SELECT count(*) FROM auth.comptes WHERE pseudo_cle = ?").param(cle(pseudo))
+                .query(Long.class).single() > 0;
+    }
+
+    private static Erreur pseudoDejaPris() {
+        return new Erreur(HttpStatus.CONFLICT, "Ce pseudo est déjà pris. Essaie une variante.");
+    }
+
+    private static String pseudo(String nom) {
+        String propre = nom == null ? "" : Normalizer.normalize(nom.strip(), Normalizer.Form.NFC);
+        if (propre.length() > 12 || !PSEUDO.matcher(cle(propre)).matches()) {
+            throw new Erreur(HttpStatus.BAD_REQUEST, "Le pseudo doit faire 3 à 12 lettres, chiffres ou tirets.");
+        }
+        return propre;
+    }
+
+    /** « Zoé » et « zoe » donnent la même clé. */
+    private static String cle(String pseudo) {
+        return ACCENTS.matcher(Normalizer.normalize(pseudo, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
     }
 
     private static void controlerMotDePasse(String motDePasse, String email) {

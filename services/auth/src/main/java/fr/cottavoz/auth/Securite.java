@@ -17,7 +17,8 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
 @Configuration
 class Securite {
     static final Set<String> PROTEGEES =
-            Set.of("/api/auth/moi", "/api/auth/mot-de-passe", "/api/auth/compte/supprimer");
+            Set.of("/api/auth/moi", "/api/auth/pseudo", "/api/auth/mot-de-passe",
+                    "/api/auth/compte/supprimer");
 
     @Bean
     SecurityFilterChain chaine(HttpSecurity http, Reglages reglages, JwtDecoder decodeur) throws Exception {

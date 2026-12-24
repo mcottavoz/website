@@ -25,10 +25,12 @@ import org.springframework.web.bind.annotation.RestController;
 class Parties {
     private final JdbcClient base;
     private final Limiteur limiteur;
+    private final Matchs matchs;
 
-    Parties(JdbcClient base, Limiteur limiteur) {
+    Parties(JdbcClient base, Limiteur limiteur, Matchs matchs) {
         this.base = base;
         this.limiteur = limiteur;
+        this.matchs = matchs;
     }
 
     record Partie(String resultat, String niveau) {}
@@ -58,6 +60,7 @@ class Parties {
     @Transactional
     public ResponseEntity<?> oublier(@AuthenticationPrincipal Jwt token) {
         UUID compte = UUID.fromString(token.getSubject());
+        matchs.quitter(compte);
         base.sql("DELETE FROM contenu.parties WHERE compte = ?").param(compte).update();
         base.sql("UPDATE contenu.pixels SET auteur = NULL WHERE auteur = ?").param(compte).update();
         return ResponseEntity.noContent().build();

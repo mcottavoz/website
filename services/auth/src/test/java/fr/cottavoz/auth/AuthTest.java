@@ -49,12 +49,14 @@ class AuthTest {
     @Autowired JdbcClient base;
     final HttpClient client = HttpClient.newHttpClient();
     String email;
+    String pseudo;
 
     @BeforeEach
     void preparer() {
         BOITE.clear();
         base.sql("DELETE FROM auth.tentatives").update();
         email = UUID.randomUUID() + "@exemple.fr";
+        pseudo = "É" + UUID.randomUUID().toString().substring(0, 8);
     }
 
     HttpResponse<String> appeler(String methode, String chemin, String corps, String cookies, String origine)
@@ -72,7 +74,7 @@ class AuthTest {
     }
 
     String corps(String motDePasse) {
-        return "{\"nom\":\"Zoé\",\"email\":\"" + email + "\",\"motDePasse\":\"" + motDePasse + "\"}";
+        return "{\"nom\":\"" + pseudo + "\",\"email\":\"" + email + "\",\"motDePasse\":\"" + motDePasse + "\"}";
     }
 
     String jetonRecu() throws Exception {
@@ -107,7 +109,7 @@ class AuthTest {
         String cookies = cookies(post("/connexion", corps(SECRET), null));
         var moi = appeler("GET", "/moi", null, cookies, null);
         assertThat(moi.statusCode()).isEqualTo(200);
-        assertThat(moi.body()).contains(email, "MEMBRE", "Zoé").doesNotContain("$2a$");
+        assertThat(moi.body()).contains(email, "MEMBRE", pseudo, "\"pseudoAChoisir\":false").doesNotContain("$2a$");
         assertThat(appeler("GET", "/moi", null, null, null).statusCode()).isEqualTo(401);
     }
 
@@ -126,6 +128,7 @@ class AuthTest {
     @Test
     void adresseDejaPriseNonRevelee() throws Exception {
         compteConnecte();
+        pseudo = "autre-" + email.substring(0, 5);
         var r = post("/inscription", corps(SECRET), null);
         assertThat(r.statusCode()).isEqualTo(202);
         assertThat(r.body()).isEmpty();
@@ -224,5 +227,34 @@ class AuthTest {
         assertThat(appeler("GET", "/moi", null, compteConnecte(), null).body()).contains("ADMIN");
         var jwks = appeler("GET", "/jwks.json", null, null, null);
         assertThat(jwks.body()).contains("P-256").doesNotContain("\"d\"");
+    }
+
+    @Test
+    void pseudosUniques() throws Exception {
+        String cookies = compteConnecte();
+        String pris = pseudo;
+        email = "autre-" + email;
+        pseudo = pris.replace("É", "e").toUpperCase();
+        assertThat(post("/inscription", corps(SECRET), null).statusCode()).as("même pseudo sans accent").isEqualTo(409);
+        for (String mauvais : List.of("ab", "treizelettres", "a b c", "<b>x", "日本語")) {
+            assertThat(post("/pseudo", "{\"pseudo\":\"" + mauvais + "\"}", cookies).statusCode()).as(mauvais).isEqualTo(400);
+        }
+        assertThat(post("/pseudo", "{\"pseudo\":\"libre\"}", null).statusCode()).isEqualTo(401);
+        String neuf = "n-" + pris.substring(1);
+        var r = post("/pseudo", "{\"pseudo\":\"" + neuf + "\"}", cookies);
+        assertThat(r.statusCode()).isEqualTo(200);
+        String token = r.headers().firstValue("Set-Cookie").orElseThrow().split("[=;]")[1];
+        assertThat(new String(java.util.Base64.getUrlDecoder().decode(token.split("\\.")[1]))).contains(neuf);
+        pseudo = neuf;
+        assertThat(post("/inscription", corps(SECRET), null).statusCode()).isEqualTo(409);
+    }
+
+    @Test
+    void ancienCompteSansPseudo() throws Exception {
+        String cookies = compteConnecte();
+        base.sql("UPDATE auth.comptes SET nom = 'Un nom beaucoup trop long', pseudo_cle = NULL WHERE email = ?")
+                .param(email).update();
+        assertThat(appeler("GET", "/moi", null, cookies, null).body()).contains("\"pseudoAChoisir\":true");
+        assertThat(post("/pseudo", "{\"pseudo\":\"" + pseudo + "\"}", cookies).body()).contains("\"pseudoAChoisir\":false");
     }
 }

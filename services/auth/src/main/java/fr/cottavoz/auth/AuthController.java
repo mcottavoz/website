@@ -1,6 +1,7 @@
 package fr.cottavoz.auth;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -36,7 +37,14 @@ class AuthController {
     record Connexion(String email, String motDePasse) {}
     record Jeton(String jeton, String motDePasse) {}
     record Changement(String ancien, String nouveau) {}
-    record Profil(String nom, String email, String role) {}
+    record Pseudo(String pseudo) {}
+    record Profil(String nom, String email, String role, boolean pseudoAChoisir) {}
+
+    /** L'adresse nue du service renvoie vers le site. */
+    @GetMapping("/")
+    ResponseEntity<?> accueil() {
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(reglages.url())).build();
+    }
 
     /** Ne touche pas à la base, pour ne pas la réveiller à chaque contrôle de Render. */
     @GetMapping("/sante")
@@ -97,6 +105,14 @@ class AuthController {
                 .orElseThrow(() -> new Erreur(HttpStatus.UNAUTHORIZED, "Compte introuvable.")));
     }
 
+    @PostMapping("/api/auth/pseudo")
+    ResponseEntity<Profil> changerPseudo(@AuthenticationPrincipal Jwt token, @RequestBody Pseudo p) {
+        Compte compte = comptes.changerPseudo(UUID.fromString(token.getSubject()), p.pseudo());
+        // Le token porte le pseudo : il est refait tout de suite.
+        return ResponseEntity.ok().headers(cookies.poserAcces(Tokens.creer(encodeur, reglages, compte)))
+                .body(profil(compte));
+    }
+
     @PostMapping("/api/auth/mot-de-passe/oubli")
     ResponseEntity<?> oublier(@RequestBody Connexion c, HttpServletRequest requete) {
         comptes.oublier(c.email(), ip(requete));
@@ -122,7 +138,7 @@ class AuthController {
     }
 
     private Profil profil(Compte compte) {
-        return new Profil(compte.nom(), compte.email(), compte.role(reglages));
+        return new Profil(compte.nom(), compte.email(), compte.role(reglages), compte.pseudoCle() == null);
     }
 
     /**

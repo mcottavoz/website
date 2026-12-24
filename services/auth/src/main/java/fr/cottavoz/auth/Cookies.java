@@ -20,6 +20,13 @@ class Cookies {
         return entetes(acces, Tokens.DUREE_ACCES, session, Sessions.DUREE);
     }
 
+    /** Remplace le seul token d'accès, sans toucher à la session. */
+    HttpHeaders poserAcces(String acces) {
+        HttpHeaders entetes = new HttpHeaders();
+        entetes.add(HttpHeaders.SET_COOKIE, cookie(ACCES, acces, "/api", Tokens.DUREE_ACCES));
+        return entetes;
+    }
+
     HttpHeaders effacer() {
         return entetes("", Duration.ZERO, "", Duration.ZERO);
     }
