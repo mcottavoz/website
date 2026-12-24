@@ -31,7 +31,7 @@ class Securite {
                 .addFilterBefore(new FiltreOrigine(reglages.url()), AuthorizationFilter.class)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(r -> r
-                        .requestMatchers("/sante", "/error").permitAll()
+                        .requestMatchers("/", "/sante", "/error").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/contenu/projets", "/api/contenu/mur").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contenu/messages").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contenu/mur").authenticated()

@@ -12,8 +12,9 @@ async function envoyer(chemin, options, surReveil) {
   for (;;) {
     let r = null;
     try { r = await fetch(chemin, options); } catch { /* réseau coupé ou service en cours de réveil */ }
-    const json = r?.headers.get("content-type")?.includes("json");
-    const endormi = !r || ([502, 503, 504].includes(r.status) && !json);
+    const type = r?.headers.get("content-type") || "";
+    // Nos services ne répondent jamais en HTML : une telle réponse est la page d'attente de Render.
+    const endormi = !r || type.includes("html") || ([502, 503, 504].includes(r.status) && !type.includes("json"));
     if (!endormi) return r;
     if (Date.now() - debut > ATTENTE_MAX) throw new ErreurApi("Le service ne répond pas. Réessaie plus tard.", 0);
     surReveil?.();
