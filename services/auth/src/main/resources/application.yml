@@ -1,0 +1,23 @@
+server:
+  port: ${PORT:8081}
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 20
+    max-swallow-size: 64KB
+spring:
+  main:
+    banner-mode: "off"
+  sql:
+    init:
+      mode: always
+site:
+  url: ${SITE_URL:http://localhost:8080}
+  database-url: ${DATABASE_URL:postgresql://site:site@localhost:5432/site}
+  admin-email: ${ADMIN_EMAIL:}
+  cle-maitre: ${CLE_MAITRE:}
+  bcrypt-cout: ${BCRYPT_COUT:11}
+  # "brevo" envoie de vrais e-mails, "journal" les écrit dans les logs (développement seulement)
+  mail-mode: ${MAIL_MODE:brevo}
+  brevo-cle: ${BREVO_API_KEY:}
+  mail-expediteur: ${MAIL_EXPEDITEUR:}

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Morpion</title>
+<meta name="description" content="Neuf morpions dans un grand morpion, contre une IA.">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/morpion.js"></script>
+</head>
+<body>
+<a class="passer" href="#contenu">Aller au contenu</a>
+<nav aria-label="Principale">
+  <a class="marque" href="/">Maxime Cottavoz</a>
+  <a href="/#projets">Projets</a>
+  <a href="/morpion.html">Morpion</a>
+  <a href="/mur.html">Mur</a>
+  <a href="/#contact">Contact</a>
+  <a href="/compte.html" id="lien-compte">Compte</a>
+</nav>
+<main id="contenu" class="jeu">
+  <div class="panneau">
+    <h1>Super Morpion</h1>
+    <p id="tour" class="annonce" role="status"></p>
+    <p>Gagne trois petites grilles alignées. La case que tu joues désigne la grille où l'IA devra jouer, et inversement. Si cette grille est terminée, on joue où on veut.</p>
+    <fieldset class="choix"><legend>Niveau</legend>
+      <label><input type="radio" name="niveau" value="facile"> Facile</label>
+      <label><input type="radio" name="niveau" value="normal" checked> Normal</label>
+      <label><input type="radio" name="niveau" value="difficile"> Difficile</label>
+    </fieldset>
+    <button id="nouvelle" type="button">Nouvelle partie</button>
+    <p id="bilan" class="doux"></p>
+  </div>
+  <div id="plateau" role="group" aria-label="Plateau"></div>
+</main>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[
+  {
+    "titre": "Super Morpion",
+    "resume": "Neuf morpions dans un grand morpion : ta case décide de la grille où l'adversaire jouera. L'IA explore les coups avec un minimax et élagage alpha-bêta, de 4 à 7 coups d'avance selon la position. La version de bureau se joue aussi en ligne.",
+    "technos": ["Java 21", "JavaFX", "Maven", "WebSocket"],
+    "lien": "https://github.com/mcottavoz/super_tictactoe",
+    "demo": "/morpion.html"
+  },
+  {
+    "titre": "Boomerang FPS",
+    "resume": "Un jeu d'arène multijoueur en vue subjective, où l'on se bat au boomerang entre portails, tremplins et murs écraseurs. Le serveur garde l'autorité sur les lancers et les coups.",
+    "technos": ["Unity 6", "C#", "Mirror"],
+    "lien": "https://github.com/mcottavoz/BoomerangFPS",
+    "demo": null
+  },
+  {
+    "titre": "VHS Club",
+    "resume": "Un vidéo-club rétro en ligne, avec locations, enchères en direct et promotions flash. Projet de Master 2 mené à quatre.",
+    "technos": ["Projet d'équipe", "Application web"],
+    "lien": null,
+    "demo": null
+  },
+  {
+    "titre": "Ce site",
+    "resume": "Deux services Spring Boot et une base Postgres. Le service d'authentification signe des tokens que le service de contenu vérifie avec la seule clé publique. Les mots de passe sont hachés avec bcrypt.",
+    "technos": ["Spring Boot", "PostgreSQL", "Docker", "GitHub Actions"],
+    "lien": "https://github.com/mcottavoz/website",
+    "demo": "/mur.html"
+  }
+]

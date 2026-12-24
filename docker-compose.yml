@@ -1,0 +1,32 @@
+# Tout le site en local : `docker compose up --build`, puis http://localhost:8080
+# Les e-mails ne partent pas : leurs liens s'affichent dans les logs du service auth.
+services:
+  base:
+    image: postgres:17
+    environment: { POSTGRES_USER: site, POSTGRES_PASSWORD: site, POSTGRES_DB: site }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U site"], interval: 2s, retries: 20 }
+  auth:
+    build: services/auth
+    depends_on: { base: { condition: service_healthy } }
+    environment:
+      PORT: 8081
+      SITE_URL: http://localhost:8080
+      DATABASE_URL: postgresql://site:site@base:5432/site
+      CLE_MAITRE: cle-locale-sans-valeur-0123456789abcdef
+      ADMIN_EMAIL: admin@exemple.fr
+      MAIL_MODE: journal
+  contenu:
+    build: services/contenu
+    depends_on: { base: { condition: service_healthy } }
+    environment:
+      PORT: 8082
+      SITE_URL: http://localhost:8080
+      DATABASE_URL: postgresql://site:site@base:5432/site
+      AUTH_URL: http://auth:8081
+  front:
+    image: nginx:alpine
+    depends_on: [auth, contenu]
+    ports: ["8080:8080"]
+    volumes:
+      - ./front:/site:ro
+      - ./local/nginx.conf:/etc/nginx/conf.d/default.conf:ro

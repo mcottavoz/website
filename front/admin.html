@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gérer le site</title>
+<meta name="description" content="Espace admin.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icone.svg" type="image/svg+xml">
+<link rel="preload" href="/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/admin.js"></script>
+</head>
+<body>
+<a class="passer" href="#contenu">Aller au contenu</a>
+<nav aria-label="Principale">
+  <a class="marque" href="/">Maxime Cottavoz</a>
+  <a href="/#projets">Projets</a>
+  <a href="/morpion.html">Morpion</a>
+  <a href="/mur.html">Mur</a>
+  <a href="/#contact">Contact</a>
+  <a href="/compte.html" id="lien-compte">Compte</a>
+</nav>
+<main id="contenu" class="admin">
+  <h1>Gérer le site</h1>
+  <p id="acces" class="attente" role="status">Un instant…</p>
+  <div id="panneau" hidden>
+    <section aria-labelledby="t-messages"><h2 id="t-messages">Messages</h2><div id="messages"></div></section>
+    <section aria-labelledby="t-admin-projets"><h2 id="t-admin-projets">Projets</h2><div id="projets"></div>
+      <button id="ajouter" type="button">Ajouter un projet</button></section>
+    <section aria-labelledby="t-mur"><h2 id="t-mur">Mur de pixels</h2>
+      <p>Efface tous les dessins, sans retour possible.</p>
+      <button id="effacer" type="button" class="danger">Effacer le mur</button> <span id="retour-mur" role="status"></span></section>
+  </div>
+</main>
+<template id="modele-projet">
+  <details class="edition"><summary></summary>
+    <form>
+      <label>Titre <input name="titre" maxlength="80" required></label>
+      <label>Ordre <input name="ordre" type="number" required></label>
+      <label class="large">Résumé <textarea name="resume" rows="4" maxlength="1000" required></textarea></label>
+      <label class="large">Technologies, séparées par des virgules <input name="technos"></label>
+      <label>Lien du code <input name="lien" placeholder="https://"></label>
+      <label>Lien de démo <input name="demo" placeholder="https:// ou /page.html"></label>
+      <div class="actions"><button>Enregistrer</button> <button type="button" class="danger">Supprimer</button></div>
+      <p class="retour" role="status"></p>
+    </form>
+  </details>
+</template>
+</body>
+</html>
