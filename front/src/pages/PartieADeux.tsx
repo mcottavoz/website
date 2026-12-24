@@ -35,7 +35,8 @@ export function PartieADeux() {
   const recevoir = (m: Match) => setMatch((a) =>
     (a && a.id === m.id && (m.coups.length < a.coups.length || (a.etat === "finie" && m.etat !== "finie")) ? a : m));
 
-  const suivre = !!match && (match.etat === "attente" || (match.etat === "encours" && !aMoiDeJouer(match)));
+  // Même pendant mon tour : l'adversaire peut abandonner.
+  const suivre = !!match && match.etat !== "finie", aMonTour = !!match && aMoiDeJouer(match);
   useEffect(() => {
     if (!profil) return;
     api<Match>("GET", chemin, { surReveil: reveil }).then((m) => { setMatch(m); setAvis(null); })
@@ -49,7 +50,7 @@ export function PartieADeux() {
       if (!document.hidden && !occupe.current) {
         try { const m = await api<Match>("GET", chemin); if (!fini) { recevoir(m); setAvis(null); } } catch { /* prochain tour */ }
       }
-      if (!fini) minuteur = window.setTimeout(boucle, Date.now() - vuA.current < 180_000 ? 2000 : 15_000);
+      if (!fini) minuteur = window.setTimeout(boucle, Date.now() - vuA.current > 180_000 ? 15_000 : aMonTour ? 5000 : 2000);
     };
     minuteur = window.setTimeout(boucle, 2000);
     const vu = () => { vuA.current = Date.now(); };
@@ -61,7 +62,7 @@ export function PartieADeux() {
       removeEventListener("pointerdown", vu); removeEventListener("pointermove", vu);
       document.removeEventListener("visibilitychange", retour);
     };
-  }, [profil, suivre, chemin]);
+  }, [profil, suivre, aMonTour, chemin]);
 
   if (!profil) {
     return (

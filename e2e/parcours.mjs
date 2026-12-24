@@ -109,6 +109,8 @@ try {
   await zoe.waitForTimeout(2500);
   const etat = (p) => p.locator(".plateau").innerText();
   assert.equal(await etat(zoe), await etat(tom), "les deux voient la même partie");
+  // Tom abandonne pendant le tour de Zoé : elle doit l'apprendre sans rien faire.
+  if (await tom.locator(libres).count()) { await tom.locator(libres).first().click(); await zoe.locator(libres).first().waitFor(); }
   await tom.click("button:has-text('Abandonner')");
   await tom.click("button:has-text('Oui, j')");
   await tom.getByText("Tu as perdu par abandon").waitFor();
