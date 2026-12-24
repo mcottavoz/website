@@ -6,7 +6,7 @@ import { consigne, Plateau } from "./Plateau.tsx";
 const NIVEAUX: [Niveau, string][] = [["facile", "Facile"], ["normal", "Normal"], ["difficile", "Difficile"]];
 type Bilan = { gagne?: number; perdu?: number; nul?: number };
 
-/** Une partie contre l'IA. `children` s'affiche à côté du plateau, sous les réglages. */
+/** Une partie contre l'IA. `children` s'affiche sous les réglages, ou sous le plateau sur téléphone. */
 export function PartieIA({ titre, children }: { titre: ReactNode; children?: ReactNode }) {
   const [niveau, setNiveau] = useState<Niveau>("normal");
   const [partie, setPartie] = useState<Partie>(nouvelle);
@@ -58,9 +58,9 @@ export function PartieIA({ titre, children }: { titre: ReactNode; children?: Rea
         </fieldset>
         <button type="button" className="second" onClick={() => commencer(niveau)}>Nouvelle partie</button>
         {bilan && <p className="doux">Contre l'IA : {bilan.gagne ?? 0} gagnées, {bilan.perdu ?? 0} perdues, {bilan.nul ?? 0} nulles.</p>}
-        {children}
       </div>
       <Plateau partie={partie} dernier={dernier} jouer={partie.joueur === 1 ? jouer : undefined} />
+      {children}
     </div>
   );
 }

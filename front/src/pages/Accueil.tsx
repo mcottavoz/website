@@ -12,16 +12,13 @@ export function Accueil() {
     <>
       <Affiche mot={enPixels(pseudo) ? pseudo : "BIENVENUE"} />
       <main id="contenu">
-        {profil || attente ? (
-          <p className="sous-affiche doux">Attrape une lettre et lance-la.</p>
-        ) : (
+        {!profil && !attente && (
           <div className="sous-affiche">
             <label>Ton pseudo
               <input name="pseudo" value={pseudo} onChange={(e) => taper(e.target.value.slice(0, 12))} maxLength={12}
                 autoComplete="off" spellCheck={false} placeholder="lucas-33…" />
             </label>
             <Link className="bouton" to="/compte#inscription">Garder ce pseudo</Link>
-            <p className="doux">Attrape une lettre et lance-la.</p>
           </div>
         )}
         <section>

@@ -30,7 +30,10 @@ function peindre(toile: HTMLCanvasElement, s: Scene, nuit: number) {
   ctx.fillRect(0, 0, toile.width, toile.height);
   ctx.globalAlpha = nuit;
   ctx.fillStyle = "#dfe6f5";
-  for (let i = 0; i < s.l * 0.4; i++) carre((i * 37 + 11) % s.l, (i * i * 7 + i * 13) % (s.h - 12));
+  for (let i = 1; i <= s.l * 0.4; i++) {
+    const hasard = (n: number) => { const v = Math.sin(i * n) * 43758.5; return v - Math.floor(v); };
+    carre(Math.floor(hasard(12.9898) * s.l), Math.floor(hasard(78.233) * (s.h - 12)));
+  }
   ctx.globalAlpha = 1;
   const astre = (cx: number, cy: number, couleur: string, croissant: boolean) => {
     ctx.fillStyle = couleur;
@@ -38,9 +41,10 @@ function peindre(toile: HTMLCanvasElement, s: Scene, nuit: number) {
       if (x * x + y * y <= 42 && !(croissant && (x + 4) ** 2 + (y + 2) ** 2 <= 34)) carre(cx + x, Math.round(cy) + y);
     }
   };
-  const ax = Math.round(s.l * 0.82);
+  // La lune passe à droite du mot sur grand écran, au-dessus sur téléphone.
+  const ax = Math.round(s.l * (s.l < 90 ? 0.82 : 0.92)), haut = s.l < 90 ? 8 : 10;
   if (nuit < 1) astre(ax, s.h - 8 + nuit * 16, "#f7c92e", false);
-  if (nuit > 0) astre(ax, s.h + 6 - nuit * (s.h - 4), "#f3ecd2", true);
+  if (nuit > 0) astre(ax, s.h + 6 - nuit * (s.h + 6 - haut), "#f3ecd2", true);
   const loin = melanger("#8fd0b0", "#2f6f6b", nuit), pres = melanger("#1d6b55", "#12403f", nuit);
   for (let x = 0; x < s.l; x++) {
     ctx.fillStyle = loin; carre(x, fond(s, x), s.h);
@@ -159,7 +163,7 @@ export function Affiche({ mot }: { mot: string }) {
   // Un nouveau mot, ou une nouvelle largeur, remet toutes les lettres en place.
   useLayoutEffect(() => {
     if (!scene) return;
-    const x0 = (scene.l - (nb * 6 - 1)) / 2 + 2.5, y0 = scene.l < 90 ? 13 : 10;
+    const x0 = (scene.l - (nb * 6 - 1)) / 2 + 2.5, y0 = scene.l < 90 ? 20 : 10;
     corps.current = Array.from({ length: nb }, (_, i) =>
       ({ x: x0 + i * 6, y: y0, a: 0, vx: 0, vy: 0, va: 0, etat: "place", x0: x0 + i * 6, y0, delai: 0 }));
     corps.current.forEach((_, i) => placer(i));
@@ -223,6 +227,7 @@ export function Affiche({ mot }: { mot: string }) {
   };
 
   return (
+    <>
     <div className="affiche" ref={cadre} style={{ aspectRatio: scene ? `${scene.l} / ${scene.h}` : undefined }}>
       <canvas ref={toile} aria-hidden="true" />
       <h1 className="invisible">{mot}</h1>
@@ -236,7 +241,11 @@ export function Affiche({ mot }: { mot: string }) {
           </svg>
         </span>
       ))}
-      <button type="button" className="reinitialiser" onClick={reinitialiser} disabled={!deplacees}>Réinitialiser</button>
     </div>
+    <div className="commandes">
+      <p className="doux">Attrape une lettre et lance-la.</p>
+      <button type="button" className="second" onClick={reinitialiser} disabled={!deplacees}>Réinitialiser</button>
+    </div>
+    </>
   );
 }

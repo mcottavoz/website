@@ -40,7 +40,7 @@ const compte = async (p, email, pseudo) => {
   await p.fill("[name=email]", email);
   await p.fill("[name=motDePasse]", SECRET);
   await p.click("button:has-text('Se connecter')");
-  await p.locator(".mon-compte", { hasText: pseudo }).waitFor();
+  await p.locator(".mon-compte .large-ecran", { hasText: pseudo }).waitFor();
 };
 
 try {
