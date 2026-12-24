@@ -8,6 +8,10 @@ CREATE TABLE IF NOT EXISTS auth.comptes (
   cree_le timestamptz NOT NULL DEFAULT now()
 );
 
+-- Pseudo en minuscules et sans accents : deux comptes ne peuvent pas avoir le même.
+-- Vide pour les comptes d'avant cette règle, qui en choisissent un à leur prochaine visite.
+ALTER TABLE auth.comptes ADD COLUMN IF NOT EXISTS pseudo_cle text UNIQUE;
+
 -- Jetons envoyés par e-mail. Seule leur empreinte SHA-256 est gardée.
 -- Pour une inscription, le compte n'existe qu'une fois le jeton utilisé.
 CREATE TABLE IF NOT EXISTS auth.jetons (

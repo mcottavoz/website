@@ -47,7 +47,6 @@ jobs:
         run: cmp front/projets.json services/contenu/src/main/resources/projets.json
       - run: docker compose up --build -d
       - name: Parcours dans un navigateur
-        working-directory: .
         run: |
           npm install --no-save --prefix e2e playwright >/dev/null
           npx --prefix e2e playwright install --with-deps chromium >/dev/null

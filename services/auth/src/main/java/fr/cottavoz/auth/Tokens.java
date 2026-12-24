@@ -52,15 +52,15 @@ class Tokens {
 
     static String creer(JwtEncoder encodeur, Reglages reglages, Compte compte) {
         Instant maintenant = Instant.now();
-        JwtClaimsSet claims = JwtClaimsSet.builder()
+        JwtClaimsSet.Builder claims = JwtClaimsSet.builder()
                 .issuer(reglages.url())
                 .audience(List.of(AUDIENCE))
                 .subject(compte.id().toString())
                 .issuedAt(maintenant)
                 .expiresAt(maintenant.plus(DUREE_ACCES))
-                .claim("role", compte.role(reglages))
-                .build();
+                .claim("role", compte.role(reglages));
+        if (compte.pseudoCle() != null) claims.claim("pseudo", compte.nom());
         return encodeur.encode(JwtEncoderParameters.from(
-                JwsHeader.with(SignatureAlgorithm.ES256).build(), claims)).getTokenValue();
+                JwsHeader.with(SignatureAlgorithm.ES256).build(), claims.build())).getTokenValue();
     }
 }
