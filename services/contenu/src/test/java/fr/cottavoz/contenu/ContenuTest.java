@@ -210,7 +210,7 @@ class ContenuTest {
 
     @Test
     void partieCompleteJusquAuBout() throws Exception {
-        String ana = joueur("ana2"), bob = joueur("bob2");
+        String ana = joueur("cleo2"), bob = joueur("bob2");
         var cree = appeler("POST", "/matchs", null, ana);
         String m = "/matchs/" + champ(cree, "id");
         boolean bobCommence = champ(appeler("POST", m + "/rejoindre", null, bob), "moi").equals("X");

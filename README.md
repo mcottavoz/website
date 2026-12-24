@@ -1,6 +1,6 @@
 # website
 
-Portfolio de Maxime Cottavoz : un site statique, deux services Spring Boot et une base Postgres.
+mcottavoz : le Super Morpion entre potes et un mur de pixels partagé. Un site React, deux services Spring Boot et une base Postgres.
 
 ```
 navigateur ── site statique (front/)
@@ -8,9 +8,16 @@ navigateur ── site statique (front/)
                 └── /api/contenu/*  → service contenu  ── schéma contenu ┴ Postgres (Neon)
 ```
 
-- **auth** : inscription avec vérification d'e-mail, connexion, mots de passe (bcrypt), tokens.
-- **contenu** : projets, messages, mur de pixels, bilan du Super Morpion.
-- **front** : HTML, CSS et JavaScript, sans étape de construction.
+- **auth** : inscription avec vérification d'e-mail, pseudos uniques, mots de passe (bcrypt), tokens.
+- **contenu** : parties à deux et classement Elo, mur de pixels, projets, messages.
+- **front** : React et TypeScript, construit avec Vite. `Affiche.tsx` contient la physique des lettres.
+
+## Super Morpion à deux
+
+Le serveur ne garde que la liste des coups. Il rejoue la partie à chaque envoi et refuse les coups interdits.
+Les règles existent en deux exemplaires, `Plateau.java` et `regles.ts` : une modification se fait dans les deux.
+Le site demande l'état de la partie toutes les 2 secondes, et ralentit quand personne ne touche à la page.
+Elo : départ à 1200, coefficient 40 pendant dix parties, puis 20. Après 3 jours sans réponse, l'adversaire peut réclamer la victoire.
 
 ## Sécurité
 
@@ -31,7 +38,7 @@ Redis n'est pas utilisé : chaque service tourne en un seul exemplaire et Postgr
 docker compose up --build
 ```
 
-Le site est sur http://localhost:8080. Les liens des e-mails s'affichent avec `docker compose logs auth`, et `admin@exemple.fr` est l'adresse admin.
+Le site est sur http://localhost:8080. Pour travailler sur le front avec rechargement automatique, lancer en plus `npm install` puis `npm run dev` dans `front/`. Les liens des e-mails s'affichent avec `docker compose logs auth`, et `admin@exemple.fr` est l'adresse admin.
 
 ## Mettre en ligne
 

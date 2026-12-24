@@ -44,7 +44,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Les projets de secours du front sont ceux du service
-        run: cmp front/projets.json services/contenu/src/main/resources/projets.json
+        run: cmp front/src/projets.json services/contenu/src/main/resources/projets.json
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Règles du jeu et types du front
+        working-directory: front
+        run: npm ci && npm test && npm run build
       - run: docker compose up --build -d
       - name: Parcours dans un navigateur
         run: |
