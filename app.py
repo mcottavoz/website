@@ -40,8 +40,8 @@ def dessin_initial():
         for y in range(fond, HAUTEUR):
             cases[x, y] = 6 if y < avant else 7
     for x in range(LARGEUR):
-        for y in range(14, 23 + 5):
-            if (x - 35) ** 2 + (y - 22) ** 2 <= 30 and (x, y) not in cases:
+        for y in range(17, 29):
+            if (x - 41) ** 2 + (y - 23) ** 2 <= 30 and (x, y) not in cases:
                 cases[x, y] = 3
     for i, lettre in enumerate("BONJOUR"):
         for y, ligne in enumerate(lettres[lettre].split()):
