@@ -1,0 +1,67 @@
+# Trois services gratuits. Les noms décident des adresses : si l'un d'eux est déjà pris,
+# Render en donne une autre, et il faut la reporter partout où elle apparaît ici.
+services:
+  - type: web
+    name: mcottavoz-auth
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: services/auth
+    healthCheckPath: /sante
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SITE_URL
+        value: https://mcottavoz.onrender.com
+      - key: CLE_MAITRE
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_EXPEDITEUR
+        sync: false
+
+  - type: web
+    name: mcottavoz-contenu
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: services/contenu
+    healthCheckPath: /sante
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: SITE_URL
+        value: https://mcottavoz.onrender.com
+      - key: AUTH_URL
+        value: https://mcottavoz-auth.onrender.com
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: mcottavoz
+    runtime: static
+    rootDir: front
+    staticPublishPath: .
+    autoDeployTrigger: checksPass
+    routes:
+      - type: rewrite
+        source: /api/auth/*
+        destination: https://mcottavoz-auth.onrender.com/api/auth/*
+      - type: rewrite
+        source: /api/contenu/*
+        destination: https://mcottavoz-contenu.onrender.com/api/contenu/*
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+      - path: /*
+        name: Strict-Transport-Security
+        value: max-age=31536000
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin

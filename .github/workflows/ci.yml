@@ -26,8 +26,8 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: maven }
       - name: Tests de ${{ matrix.service }}
         working-directory: services/${{ matrix.service }}
@@ -38,3 +38,38 @@ jobs:
             grep -E '^\[ERROR\]|Caused by' /tmp/sortie.txt | head -40 | cut -c1-600 | sed ':a;N;$!ba;s/\n/%0A/g;s/^/::error::/'
             exit 1
           }
+
+  site-complet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Les projets de secours du front sont ceux du service
+        run: cmp front/projets.json services/contenu/src/main/resources/projets.json
+      - run: docker compose up --build -d
+      - name: Parcours dans un navigateur
+        working-directory: .
+        run: |
+          npm install --no-save --prefix e2e playwright >/dev/null
+          npx --prefix e2e playwright install --with-deps chromium >/dev/null
+          node e2e/parcours.mjs
+      - name: Démarrage avec la puissance de la formule gratuite (0,1 CPU, 512 Mo)
+        run: |
+          reseau=$(docker network ls --format '{{.Name}}' | grep _default)
+          projet=${reseau%_default}
+          for s in auth contenu; do
+            docker run -d --name lent-$s --network "$reseau" --cpus=0.1 --memory=512m --memory-swap=512m -p 909${#s}:9000 -e PORT=9000 \
+              -e SITE_URL=http://localhost:8080 -e DATABASE_URL=postgresql://site:site@base:5432/site \
+              -e CLE_MAITRE=cle-locale-sans-valeur-0123456789abcdef -e MAIL_MODE=journal -e AUTH_URL=http://auth:8081 "$projet-$s" >/dev/null
+            debut=$(date +%s)
+            until curl -fs localhost:909${#s}/sante >/dev/null; do
+              sleep 1
+              if [ $(($(date +%s) - debut)) -gt 400 ] || [ -z "$(docker ps -q -f name=lent-$s)" ]; then
+                echo "::error::$s ne démarre pas : $(docker logs lent-$s 2>&1 | tail -15 | tr '\n' ' ')"; exit 1
+              fi
+            done
+            echo "::notice::$s démarre en $(($(date +%s) - debut)) s avec $(docker stats --no-stream --format '{{.MemUsage}}' lent-$s)"
+            docker rm -f lent-$s >/dev/null
+          done
+      - name: Logs en cas d'échec
+        if: failure()
+        run: echo "::error::$(docker compose logs --tail 25 auth contenu 2>&1 | grep -vE 'E-mail pour' | cut -c1-300 | tr '\n' '~' | sed 's/~/%0A/g' | tail -c 6000)"
