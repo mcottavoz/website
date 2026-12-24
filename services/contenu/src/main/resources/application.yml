@@ -1,0 +1,17 @@
+server:
+  port: ${PORT:8082}
+  shutdown: graceful
+  tomcat:
+    threads:
+      max: 20
+    max-swallow-size: 64KB
+spring:
+  main:
+    banner-mode: "off"
+  sql:
+    init:
+      mode: always
+site:
+  url: ${SITE_URL:http://localhost:8080}
+  database-url: ${DATABASE_URL:postgresql://site:site@localhost:5432/site}
+  auth-url: ${AUTH_URL:http://localhost:8081}

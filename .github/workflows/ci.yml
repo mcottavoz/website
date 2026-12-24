@@ -1,0 +1,40 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  services:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [auth, contenu]
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: site, POSTGRES_PASSWORD: site, POSTGRES_DB: site }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21, cache: maven }
+      - name: Tests de ${{ matrix.service }}
+        working-directory: services/${{ matrix.service }}
+        shell: bash
+        run: |
+          set -o pipefail
+          mvn -B -ntp verify | tee /tmp/sortie.txt || {
+            grep -E '^\[ERROR\]|Caused by' /tmp/sortie.txt | head -40 | cut -c1-600 | sed ':a;N;$!ba;s/\n/%0A/g;s/^/::error::/'
+            exit 1
+          }
